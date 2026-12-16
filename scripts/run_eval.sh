@@ -11,6 +11,8 @@ set -ex
 # ---------------------------------------------------------------------------
 
 cd "$(dirname "$0")/.."
+source scripts/_launch_common.sh
+restrict_log_mode
 
 if [ -d /opt/amazon/efa/lib ]; then
   export LD_LIBRARY_PATH=/opt/amazon/efa/lib:${LD_LIBRARY_PATH:-}
@@ -70,7 +72,7 @@ export DEFAULT_EXTRA_PROMPT='Note: you are a text-only agent and cannot view ima
 export EXTRA_PROMPT="${EXTRA_PROMPT:-$DEFAULT_EXTRA_PROMPT}"
 
 # See run_1gpu_colocated_smoke.sh for why we source instead of uv --env-file.
-set -a; source .env.apex; set +a
+load_dotenv .env.apex
 
 uv run \
   -m apex_agents_skyrl_recipe.entrypoints.main_tito_harbor_eval \

@@ -10,6 +10,8 @@ set -ex
 # ---------------------------------------------------------------------------
 
 cd "$(dirname "$0")/.."
+source scripts/_launch_common.sh
+restrict_log_mode
 
 # AWS EFA networking (only when EFA libs exist on the node)
 if [ -d /opt/amazon/efa/lib ]; then
@@ -154,7 +156,7 @@ export EXTRA_PROMPT="${EXTRA_PROMPT:-$DEFAULT_EXTRA_PROMPT}"
 
 # Source secrets (NOT via `uv run --env-file` — Ray's uv hook re-runs the exact
 # uv args in the working_dir extract, where the gitignored file doesn't exist).
-set -a; source .env.apex; set +a
+load_dotenv .env.apex
 
 uv run \
   -m apex_agents_skyrl_recipe.entrypoints.main_tito_harbor_fully_async \
