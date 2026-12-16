@@ -17,15 +17,23 @@ capabilities the apex trial flow needs that upstream doesn't have yet:
    override it with a faithful copy (+1 line). Version-coupled to the pinned
    harbor SHA (f03db62f) — re-check on harbor upgrades.
 
+3. Root-owned log dirs: upstream's start creates ``/logs/agent`` and
+   ``/logs/verifier`` with mode 0777. In this recipe only root writes there
+   (the agent harness via ``environment.exec`` / uploads, and the verifier),
+   so ``start`` resets them to root-owned 0755 before the episode begins.
+   ``/logs/artifacts`` is left as upstream creates it.
+
 Legacy kwarg compatibility with older ``archipelago_tito.yaml`` configs:
 ``ecr_modal_secret_name`` -> ``registry_secret``; ``modal_app_name`` ->
 ``app_name``; ``ecr_aws_region`` / ``ecr_aws_profile`` are accepted and
 dropped (upstream's ``from_aws_ecr`` takes the region from the image URL).
 """
 
+import shlex
 from typing import Any
 
 from harbor.environments.modal import ModalEnvironment, Sandbox
+from harbor.models.trial.paths import EnvironmentPaths
 
 
 class EcrModalEnvironment(ModalEnvironment):
@@ -51,6 +59,25 @@ class EcrModalEnvironment(ModalEnvironment):
             # Upstream reads task_env_config.docker_image in _ModalDirect.start;
             # should_use_prebuilt_docker_image() returns True once it's set.
             self.task_env_config.docker_image = registry_image
+
+    async def start(self, force_build: bool) -> None:
+        await super().start(force_build)
+        await self._restrict_log_dirs()
+
+    async def _restrict_log_dirs(self) -> None:
+        """Make ``/logs``, ``/logs/agent`` and ``/logs/verifier`` root-owned 0755.
+
+        Runs right after the sandbox starts, before any service or tool process
+        exists, so these dirs only ever hold files written by root.
+        """
+        paths = EnvironmentPaths.for_os(self.os)
+        dirs = " ".join(shlex.quote(str(p)) for p in (paths.logs_dir, paths.agent_dir, paths.verifier_dir))
+        result = await self.exec(f"chown root:root {dirs} && chmod 0755 {dirs}", user="root", timeout_sec=30)
+        if result.return_code != 0:
+            raise RuntimeError(
+                f"Failed to set ownership/mode on log dirs ({dirs}): "
+                f"rc={result.return_code} stderr={(result.stderr or '').strip()}"
+            )
 
     async def _create_sandbox(
         self,

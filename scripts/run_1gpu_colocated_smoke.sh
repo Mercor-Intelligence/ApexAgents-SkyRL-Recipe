@@ -16,6 +16,8 @@ set -ex
 # ---------------------------------------------------------------------------
 
 cd "$(dirname "$0")/.."
+source scripts/_launch_common.sh
+restrict_log_mode
 
 if [ -d /opt/amazon/efa/lib ]; then
   export LD_LIBRARY_PATH=/opt/amazon/efa/lib:${LD_LIBRARY_PATH:-}
@@ -94,7 +96,7 @@ export EXTRA_PROMPT="${EXTRA_PROMPT:-$DEFAULT_EXTRA_PROMPT}"
 # worker, where .env.apex does not exist (it is gitignored and therefore
 # excluded from Ray's working_dir upload). The recipe's Ray init forwards the
 # needed vars to workers via the job runtime env instead.
-set -a; source .env.apex; set +a
+load_dotenv .env.apex
 
 uv run \
   -m apex_agents_skyrl_recipe.entrypoints.main_tito_harbor_train \

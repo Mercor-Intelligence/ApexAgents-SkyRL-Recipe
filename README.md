@@ -177,7 +177,8 @@ bash scripts/run_eval.sh &> eval.log             # through the SkyRL eval entryp
 
 Secrets are sourced from `.env.apex` in-script (not `uv --env-file`:
 Ray's uv hook re-runs uv args inside the working_dir extract where the gitignored file
-doesn't exist).
+doesn't exist). The scripts load it with shell tracing paused, so its
+values are not echoed into the launch log, and set the redirected log file to mode `0600`.
 
 
 ## Environment keys needed
