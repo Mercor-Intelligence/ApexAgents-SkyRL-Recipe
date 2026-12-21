@@ -16,7 +16,7 @@ dependencies = [
     # direct imports of the recipe package itself
     "litellm",
     "fastmcp>=2.9.0",
-    "mcp>=1.9.0",
+    "mcp>=1.30.0",
     "httpx",
     "anyio",
     "loguru",
